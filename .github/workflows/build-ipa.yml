@@ -1,0 +1,101 @@
+name: Build Unsigned IPA
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build BudsIsland.ipa
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release app for iOS
+        run: |
+          xcodebuild \
+            -project BudsIsland.xcodeproj \
+            -scheme BudsIsland \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package BudsIsland.ipa
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/BudsIsland.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Error: BudsIsland.app not found at $APP_PATH"
+            exit 1
+          fi
+          rm -rf Payload BudsIsland.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          ls -la Payload/BudsIsland.app/PlugIns || true
+          zip -r -y BudsIsland.ipa Payload
+
+      - name: Upload BudsIsland.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BudsIsland-ipa
+          path: BudsIsland.ipa
+          if-no-files-found: error
+
+      - name: Build BudsIsland for iPhone 15 Simulator
+        run: |
+          xcodebuild \
+            -project BudsIsland.xcodeproj \
+            -scheme BudsIsland \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Boot iPhone 15 Simulator and capture screenshots
+        run: |
+          xcrun simctl boot "iPhone 15" || true
+          xcrun simctl bootstatus "iPhone 15" -b
+
+          SIM_APP_PATH="build-sim/Build/Products/Release-iphonesimulator/BudsIsland.app"
+          if [ ! -d "$SIM_APP_PATH" ]; then
+            echo "Error: Simulator BudsIsland.app not found at $SIM_APP_PATH"
+            exit 1
+          fi
+
+          xcrun simctl install booted "$SIM_APP_PATH"
+
+          xcrun simctl launch booted com.user.budsisland
+          sleep 3
+          xcrun simctl io booted screenshot screenshot-1-main.png
+
+          xcrun simctl terminate booted com.user.budsisland || true
+          xcrun simctl launch booted com.user.budsisland --demo-popup
+          sleep 3
+          xcrun simctl io booted screenshot screenshot-2-popup.png
+
+      - name: Upload Simulator Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BudsIsland-Screenshots
+          path: |
+            screenshot-1-main.png
+            screenshot-2-popup.png
+          if-no-files-found: warn

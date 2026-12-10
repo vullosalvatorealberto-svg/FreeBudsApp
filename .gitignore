@@ -1,0 +1,9 @@
+*.xcodeproj
+build/
+build-sim/
+Payload/
+*.ipa
+screenshot-*.png
+.DS_Store
+xcuserdata/
+DerivedData/

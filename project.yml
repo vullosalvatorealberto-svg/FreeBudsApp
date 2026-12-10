@@ -1,0 +1,73 @@
+name: BudsIsland
+options:
+  bundleIdPrefix: com.user
+  deploymentTarget:
+    iOS: "17.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  BudsIsland:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: BudsIsland
+      - path: Shared
+    dependencies:
+      - target: BudsIslandWidget
+        embed: true
+    info:
+      path: BudsIsland/Info.plist
+      properties:
+        CFBundleDisplayName: BudsIsland
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        UILaunchScreen: {}
+        UIBackgroundModes:
+          - audio
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSAppleMusicUsageDescription: "Allow BudsIsland to control media playback."
+        LSApplicationQueriesSchemes:
+          - huaweiaudioconnect
+          - huaweilife
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.user.budsisland
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+
+  BudsIslandWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: BudsIslandWidget
+      - path: Shared
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
+    info:
+      path: BudsIslandWidget/Info.plist
+      properties:
+        CFBundleDisplayName: BudsIslandWidget
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.user.budsisland.widget
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
